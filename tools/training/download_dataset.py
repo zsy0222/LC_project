@@ -36,7 +36,7 @@ LABEL_MAP = {
     "Battery": "有害",
 }
 
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "dataset"
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "dataset"
 
 
 def main():

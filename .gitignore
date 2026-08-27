@@ -1,52 +1,38 @@
-### IntelliJ IDEA ###
-out/
-!**/src/main/**/out/
-!**/src/test/**/out/
-.kotlin
-
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-
-### VS Code ###
-.vscode/
-
-### Mac OS ###
-.DS_Store
-
-### Python ###
+# Python and local tooling
 __pycache__/
 *.py[cod]
 *.egg-info/
+.venv/
+venv/
+.python-version
 
-### IDE ###
+# Local configuration and runtime state
+.env
+.env.*
+!.env.example
+.local/
+AGENTS.md
+CLAUDE.md
+.claude/
+.vscode/
 .idea/
 *.iml
 
-### Project ###
+# Generated application data
 lc_project.db
+*.db
 uploads/*
 !uploads/.gitkeep
-checkin/backup_*/
-checkin/tree_staging/
-DESIGN_VISUAL*.md
-*.docx
-.claude/
-model/**
+
+# Optional model-training inputs and outputs
+dataset/
+model/
 train_output.txt
-dataset/**
+
+# Course and presentation deliverables are kept locally, outside the public repo
+*.docx
+*.pptx
+
+# Operating-system files
+.DS_Store
+Thumbs.db

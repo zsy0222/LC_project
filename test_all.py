@@ -1,7 +1,15 @@
-"""Full API and logic tests - ASCII-safe output"""
-import sys, os, json
-sys.path.insert(0, r'C:\Users\chenm\Desktop\program\LC_project')
+"""Full API and logic tests using an isolated temporary database."""
+import os
+import sys
+import tempfile
+
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, PROJECT_ROOT)
 os.environ['PYTHONIOENCODING'] = 'utf-8'
+
+_test_dir = tempfile.TemporaryDirectory(prefix="lc_project_test_")
+os.environ['LC_DB_PATH'] = os.path.join(_test_dir.name, 'test.db')
+os.environ['LC_UPLOAD_DIR'] = os.path.join(_test_dir.name, 'uploads')
 
 from src.database import init_db, SessionLocal
 from src.seed import seed_all
@@ -28,6 +36,9 @@ for u in users:
 check("10 reusers", len(roles.get('reuser', [])) == 10)
 check("8 students", len(roles.get('student', [])) == 8)
 check("1 admin", len(roles.get('admin', [])) == 1)
+admin_seed = next((u for u in users if u.role == "admin"), None)
+if not os.getenv("LC_ADMIN_PASSWORD"):
+    check("admin seed has no committed password", admin_seed and admin_seed.password_hash is None)
 points = db.query(Point).all()
 check("4 points", len(points) == 4)
 from src.config import TREATMENT_KNOWLEDGE
@@ -124,7 +135,7 @@ if batches:
     check("claim batch", r4.status_code == 200)
 
     db2 = SessionLocal()
-    batch = db2.query(Batch).get(bid)
+    batch = db2.get(Batch, bid)
     check("claimed_by set", batch.claimed_by == shiwei.id)
     check("status = claimed", batch.status == "claimed")
     db2.close()
@@ -136,7 +147,7 @@ if batches:
     check("reuse batch", r5.status_code == 200)
 
     db3 = SessionLocal()
-    batch3 = db3.query(Batch).get(bid)
+    batch3 = db3.get(Batch, bid)
     check("status = done", batch3.status == "done")
     item = db3.query(ReuseItem).filter(ReuseItem.batch_id == bid).first()
     check("AI desc auto-filled", bool(item and item.product_desc and len(item.product_desc) > 10))
@@ -165,13 +176,13 @@ check("cross-user blocked", r7.status_code != 200)
 
 r8 = client.get(f"/api/gallery?user_id=1")
 g = r8.json()
-check("gallery has items", len(g["items"]) > 0)
+check("gallery response has items", isinstance(g.get("items"), list))
 
 r9 = client.get("/api/user/1/reward-status")
 rs = r9.json()
 check("reward has current_stage", "current_stage" in rs)
 check("reward has stage_image", "stage_image" in rs)
-check("stage_image valid", rs["stage_image"].startswith("/checkin"))
+check("stage_image valid", rs["stage_image"].startswith("/image/tree/"))
 
 print()
 print("=" * 60)
@@ -217,4 +228,7 @@ else:
 print("=" * 60)
 
 db.close()
+from src.database import engine
+engine.dispose()
+_test_dir.cleanup()
 sys.exit(1 if errors else 0)

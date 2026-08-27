@@ -1,21 +1,58 @@
-"""全局配置"""
+"""全局配置。
+
+Runtime-specific values can be supplied through environment variables so the
+repository can be run without committing local paths, credentials, or data.
+"""
+import os
 from pathlib import Path
 
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_path(name: str, default: Path) -> Path:
+    value = os.getenv(name)
+    return Path(value).expanduser() if value else default
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load_dotenv() -> None:
+    """Load simple KEY=VALUE pairs from a local, ignored .env file."""
+    env_file = BASE_DIR / ".env"
+    if not env_file.exists():
+        return
+    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip("\"'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_dotenv()
 SRC_DIR = BASE_DIR / "src"
 WEB_DIR = SRC_DIR / "web"
-UPLOAD_DIR = BASE_DIR / "uploads"
-UPLOAD_DIR.mkdir(exist_ok=True)
+UPLOAD_DIR = _env_path("LC_UPLOAD_DIR", BASE_DIR / "uploads")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-DB_PATH = BASE_DIR / "lc_project.db"
+DB_PATH = _env_path("LC_DB_PATH", BASE_DIR / "lc_project.db")
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 DB_URL = f"sqlite:///{DB_PATH}"
 
 # AI 配置
-AI_MOCK_MODE = False           # True: 强制使用 mock；False: 优先用 torch，失败再降级
+AI_MOCK_MODE = _env_bool("LC_AI_MOCK_MODE", False)  # True: 强制使用 mock
 AI_CONFIDENCE_THRESHOLD = 0.6  # 低于该置信度提示重拍
 AI_NON_RECYCLABLE_THRESHOLD = 0.80  # 四分类最高概率低于此值→判定为非回收物（通用）
 AI_NON_RECYCLABLE_THRESHOLD_HAZARDOUS = 0.85  # 有害垃圾专用更严格阈值
-AI_MODEL_DIR = BASE_DIR / "model"          # 微调模型存放目录
+AI_MODEL_DIR = _env_path("LC_AI_MODEL_DIR", BASE_DIR / "model")  # 微调模型存放目录
 AI_MODEL_PATH = AI_MODEL_DIR / "recycle_classifier.pth"  # 训练好的四分类模型
 AI_CLASS_LABELS_PATH = AI_MODEL_DIR / "class_labels.json"
 
@@ -231,8 +268,9 @@ TREATMENT_KNOWLEDGE = {
     },
 }
 # 服务地址
-HOST = "127.0.0.1"
-PORT = 8000
+HOST = os.getenv("LC_HOST", "127.0.0.1")
+PORT = int(os.getenv("LC_PORT", "8000"))
+PUBLIC_BASE_URL = os.getenv("LC_PUBLIC_BASE_URL", f"http://{HOST}:{PORT}").rstrip("/")
 
 # 反作弊参数
 LOCATION_MAX_DISTANCE_M = 100     # GPS 定位最大允许距离（米）
@@ -243,7 +281,7 @@ PHOTO_SIMILARITY_SAME_POINT_DAYS = 7     # 同用户同点位图片比对天数
 PHOTO_SIMILARITY_CROSS_USER_MINUTES = 3   # 同点位跨用户图片比对分钟数（仅拦截当场传图）
 EXIF_MAX_AGE_MINUTES = 5               # 照片 EXIF 拍摄时间最大允许早于当前时间（分钟）
 EXIF_MAX_AGE_FOOD_MINUTES = 60         # 厨余类放宽至 1h（先拍后确认的两步流程）
-EXIF_ENABLED = False                   # EXIF 检测开关（手机端启用，桌面端关闭）
+EXIF_ENABLED = _env_bool("LC_EXIF_ENABLED", False)  # 手机端可启用，桌面端默认关闭
 SUBMIT_MAX_PER_DAY = 20                # 单用户每日最大投递次数
 
 # 单次投递重量估算（kg/次），用于将每吨减排量折算为单次减碳
@@ -255,7 +293,7 @@ WEIGHT_ESTIMATE = {
 }
 
 # Demo 模式：跳过 GPS 定位校验（答辩演示时设为 True）
-DEMO_MODE = False
+DEMO_MODE = _env_bool("LC_DEMO_MODE", False)
 
 # 定位参数
 GPS_TIMEOUT_MS = 8000            # 浏览器定位超时（毫秒）

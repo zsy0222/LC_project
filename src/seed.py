@@ -1,5 +1,6 @@
 """种子数据初始化"""
 import hashlib
+import os
 from .database import SessionLocal
 from .models import User, Point, CarbonFactor, Activity
 
@@ -24,8 +25,14 @@ SEED_USERS = [
     {"openid": "reuser08", "nickname": "宠保社", "role": "reuser"},
     {"openid": "reuser09", "nickname": "手工社", "role": "reuser"},
     {"openid": "reuser10", "nickname": "食监委", "role": "reuser"},
-    {"openid": "admin01", "nickname": "chenmu", "role": "admin", "carbon_score": 100.0, "password_hash": _hash_pw("543210")},
+    {"openid": "admin01", "nickname": "chenmu", "role": "admin", "carbon_score": 100.0},
 ]
+
+# Never commit a usable credential. Set LC_ADMIN_PASSWORD locally only when an
+# authenticated admin demo is needed; ordinary demo users remain guest users.
+_admin_password = os.getenv("LC_ADMIN_PASSWORD")
+if _admin_password:
+    SEED_USERS[-1]["password_hash"] = _hash_pw(_admin_password)
 
 SEED_POINTS = [
     {"qr_code": "PT-A03", "name": "软件学院",   "location": "南京大学鼓楼校区软件学院",           "gps": "32.060613,118.773064"},

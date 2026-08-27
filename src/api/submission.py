@@ -10,7 +10,7 @@ from ..config import (
     PHOTO_SIMILARITY_THRESHOLD, PHOTO_SIMILARITY_RECENT_HOURS,
     PHOTO_SIMILARITY_SAME_POINT_DAYS, PHOTO_SIMILARITY_CROSS_USER_MINUTES,
     EXIF_MAX_AGE_MINUTES, EXIF_MAX_AGE_FOOD_MINUTES, EXIF_ENABLED, SUBMIT_MAX_PER_DAY,
-    DEMO_MODE,
+    DEMO_MODE, PUBLIC_BASE_URL,
 )
 from datetime import date as date_type
 from ..database import get_db
@@ -224,7 +224,7 @@ def create_submission(data: SubmissionCreate, db: Session = Depends(get_db)):
         if not photo_hash and data.photo:
             try:
                 import requests
-                resp = requests.get(f"http://127.0.0.1:8000{data.photo}", timeout=5)
+                resp = requests.get(f"{PUBLIC_BASE_URL}{data.photo}", timeout=5)
                 photo_hash = compute_photo_hash(resp.content)
             except Exception:
                 photo_hash = ""
@@ -294,7 +294,7 @@ def create_submission(data: SubmissionCreate, db: Session = Depends(get_db)):
         max_age = EXIF_MAX_AGE_FOOD_MINUTES if data.waste_type == "外卖厨余" else EXIF_MAX_AGE_MINUTES
         try:
             import requests as req_exif
-            r = req_exif.get(f"http://127.0.0.1:8000{data.photo}", timeout=5)
+            r = req_exif.get(f"{PUBLIC_BASE_URL}{data.photo}", timeout=5)
             too_old, exif_reason = is_exif_too_old(r.content, max_age)
             if too_old:
                 raise HTTPException(status_code=400, detail=exif_reason)
